@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 10pt;
+            color: #333;
+            margin: 30px;
+        }
+
+        table.items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            page-break-inside: auto;
+        }
+
+        table.items th {
+            /* border: 1px solid #ccc; */
+            border: none;
+            padding: 5px;
+            font-size: 9pt;
+            height: 24px;
+            background-color: #dff0db;
+            font-weight: bold;
+            color: #000;
+            text-transform: uppercase;
+        }
+
+        table.items td {
+            border: none;
+            /* ❌ Remove borders */
+            padding: 6px;
+            font-size: 9pt;
+            height: 26px;
+            border-bottom: 1px solid #f1f2f1;
+            /* ✅ Line between rows */
+        }
+
+
+        table.items tfoot td {
+            border: none;
+            font-weight: bold;
+            background-color: #fafafa;
+            height: 24px;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .footer-text {
+            text-align: center;
+            font-size: 8pt;
+            font-style: italic;
+            margin-top: 30px;
+            color: #777;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+    </style>
+</head>
+
+<body>
+
+    {% for chunk in chunkedItems %}
+    <table class="items">
+        <thead>
+            <tr>
+                <th style="width: 45%; text-align: center;">DÉSIGNATION</th>
+                <th style="width: 15%; text-align: center;">PRESTATION</th>
+                <th style="width: 15%; text-align: center;">PU.HT</th>
+                <th style="width: 10%; text-align: center;">QTE</th>
+                <th style="width: 15%; text-align: center;">MONTANT HT</th>
+
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in chunk %}
+            <tr>
+                <td style="width: 45%;">{{ item.productTitle }}</td>
+                <td style="width: 15%;">{{ "now"|date('Y') }}</td>
+                <td style="width: 15%;">{{ item.price|number_format(2, ',', ' ') }} {{ currencySymbol }}</td>
+                <td style="width: 10%;">{{ item.quantity }}</td>
+                <td style="width: 15%;">{{ item.total|number_format(2, ',', ' ') }} {{ currencySymbol }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+        {% if loop.last %}
+        <br>
+        <tfoot>
+            <tr>
+                <td colspan="4" class="text-right">Montant total HT: </td>
+                <td>{{ order.totalHT|number_format(2, ',', ' ') }} {{ currencySymbol }}</td>
+            </tr>
+            <tr>
+                <td colspan="4" class="text-right">TVA ({{ order.tva }}%): </td>
+                <td>{{ (order.tvaPrice)|number_format(2, ',', ' ') }} {{ currencySymbol }}</td>
+            </tr>
+            <tr>
+                <td colspan="4" class="text-right">{% if order.currency == 'EUR' %}Shipping: {% else %} Frais de livraison: {% endif %} </td>
+                <td>{{ shipping }}</td>
+            </tr>
+            <tr>
+                <td colspan="4" class="text-right"><strong>Total TTC: </strong></td>
+                <td><strong>{{ order.totalTTC|number_format(2, ',', ' ') }} {{ currencySymbol }}</strong></td>
+            </tr>
+        </tfoot>
+        {% endif %}
+    </table>
+
+    {% if not loop.last %}
+    <div class="page-break"></div>
+    {% endif %}
+    {% endfor %}
+
+
+    {% if order.currency == 'EUR' %}
+    <p style="font-size: 6pt; color: #214842; text-transform: uppercase; line-height: 1.5; margin-bottom: 10px; text-align: start;">
+        - Clients ue hors france: tva non applicable en vertu de l'article 44 de la directive 2006/112/ce, tva due par le preneur<br>
+        <span> </span>selon l'article 196 de la directive 2006/112/ce.<br>
+        - Client hors ue: tva non applicable en vertu de l'article 44 de la directive 2006/112/ce.<br>
+        - Le client (hors communauté européenne) supportera la fiscalité locale appliquée dans son pays de consommation.<br>
+        - Aucun escompte ne sera appliqué en cas de paiement anticipé.c-a-d, le paiement anticipé n'entraîne aucune réduction du montant dû.
+    </p>
+    {% else %}
+    <p style="font-size: 6pt; color: #214842; text-transform: uppercase; line-height: 1.5; margin-bottom: 10px; text-align: start;">
+        - Clients situés hors du Maroc : La TVA marocaine n'est pas applicable, conformément aux dispositions<br>
+        <span> </span>de l'article 89-I du Code Général des Impôts (CGI), qui exonère les prestations de services exportées.<br>
+        <span> </span>En ce sens, la taxe est réputée non exigible lorsque le service est utilisé et exploité à l'étranger.<br>
+        - Clients établis au Maroc : La TVA est applicable selon le droit commun, conformément à l'article 89-I du CGI, sauf exonération spécifique.<br>
+        - Aucun escompte ne sera appliqué en cas de paiement anticipé, c’est-à-dire que le paiement anticipé n'entraîne aucune réduction du montant dû.
+    </p>
+    {% endif %}
+
+
+    <!-- ✅ Bloc de règlement et coordonnées bancaires -->
+    <br>
+    <br>
+    <!-- <p></p> -->
+    <table style="width: 100%; font-size: 9pt; margin-top: 30px; border-collapse: collapse;">
+        <tr>
+            <!-- Bloc : Mode de règlement -->
+            <td style="width: 50%; vertical-align: top; background-color: #f5f5f5; padding: 12px; border: 1px solid #fff;">
+                <strong style="display: block; margin-bottom: 4px;">Mode de règlement / Échéance au</strong><br><br>
+                Virement <span> </span>
+                {{ "now"|date_modify("+30 days")|date('d/m/Y') }} <span> </span>
+                {{ order.totalTTC|number_format(2, ',', ' ') }} {{ currencySymbol }}
+            </td>
+
+            <!-- Bloc : Coordonnées bancaires -->
+            <td style="width: 50%; vertical-align: top; background-color: #f5f5f5; padding: 12px; border: 1px solid #fff;">
+                <strong style="display: block; margin-bottom: 4px;">Nos coordonnées bancaires</strong><br><br>
+
+                {% if order.currency == "EUR" %}
+                Banque Shine<br>
+                Shine: FR76 1741 8000 0100 0116 2185 070<br>
+                BIC: SNNNFR22XXX
+                <br>
+                {% else %}
+                CIH Bank<br>
+                Cih bank: 230570458085922103040056<br>
+                Code swift: CIHMMAMC
+                <br>
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <p style="font-size: 9pt; color: #214842; text-transform: uppercase; font-weight: bold; text-align: center; margin-top: 20px;">
+        Certified organic by Ecocert SA. Produits biologiques certifiés par FR-BIO-01.
+    </p>
+
+
+
+    <!-- <div class="footer-text">
+        Société au capital de 20 000 € – N° de TVA : FR43953186095 –<br>
+        SIRET : 95418609500014 – APE : 7120B – RCS : Nanterre
+    </div> -->
+
+</body>
+
+</html>

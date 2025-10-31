@@ -1,0 +1,47 @@
+App\Entity\Product:
+    constraints:
+        - Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity:
+            fields: ['reference']
+            message: "The product reference '{{ value }}' is already in use."
+
+    properties:
+        type:
+            - NotNull:
+                message: "Product type is required."
+
+        reference:
+            - NotBlank:
+                message: "Reference is required."
+            - Length:
+                max: 255
+                maxMessage: "Reference cannot exceed 255 characters."
+
+        barcode:
+            - Length:
+                max: 255
+                maxMessage: "Barcode cannot exceed 255 characters."
+
+        stock:
+            - NotNull:
+                message: "Stock is required."
+            - Type:
+                type: integer
+                message: "Stock must be an integer."
+            - GreaterThanOrEqual:
+                value: 0
+                message: "Stock must be greater than or equal to zero."
+
+        disponibilite:
+            - NotNull:
+                message: "Availability is required."
+            - Type:
+                type: bool
+                message: "Availability must be a boolean value."
+
+        createdAt:
+            - NotNull:
+                message: "The createdAt timestamp is required."
+            - Type:
+                type: \DateTimeImmutable
+        productPrice:
+            - Valid: ~

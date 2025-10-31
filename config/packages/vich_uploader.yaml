@@ -1,0 +1,97 @@
+vich_uploader:
+    db_driver: orm
+
+    metadata:
+        type: attribute
+
+    mappings:
+        user_images:
+            uri_prefix: /uploads/user_images
+            upload_destination: "%kernel.project_dir%/public/uploads/user_images"
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true
+        brand_images:
+           uri_prefix: /uploads/brand_images
+           upload_destination: '%kernel.project_dir%/public/uploads/brand_images'
+           namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+           delete_on_remove: true
+           delete_on_update: true
+        ingredient_images:
+           uri_prefix: /uploads/ingredient_images
+           upload_destination: '%kernel.project_dir%/public/uploads/ingredient_images'
+           namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+           delete_on_remove: true
+           delete_on_update: true
+        brand_logos:
+           uri_prefix: /uploads/brand_logos
+           upload_destination: '%kernel.project_dir%/public/uploads/brand_logos'
+           namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+           delete_on_remove: true
+           delete_on_update: true
+        category_images:
+           uri_prefix: /uploads/category_images
+           upload_destination: '%kernel.project_dir%/public/uploads/category_images'
+           namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+           delete_on_remove: true
+           delete_on_update: true
+        category_banners:
+           uri_prefix: /uploads/category_banners
+           upload_destination: '%kernel.project_dir%/public/uploads/category_banners'
+           namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+           delete_on_remove: true
+           delete_on_update: true
+        slider_images:
+           uri_prefix: /uploads/slider_images
+           upload_destination: '%kernel.project_dir%/public/uploads/slider_images'
+           namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+           delete_on_remove: true
+           delete_on_update: true
+        product_images:
+            uri_prefix: /uploads/product_images
+            upload_destination: '%kernel.project_dir%/public/uploads/product_images'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true
+        product_banners:
+            uri_prefix: /uploads/product_banners
+            upload_destination: '%kernel.project_dir%/public/uploads/product_banners'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true
+        product_multi_images:
+            uri_prefix: /uploads/product_multi_images
+            upload_destination: '%kernel.project_dir%/public/uploads/product_multi_images'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true
+        pack_images:
+            uri_prefix: /uploads/pack_images
+            upload_destination: '%kernel.project_dir%/public/uploads/pack_images'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true
+        blog_images:
+            uri_prefix: /uploads/blog_images
+            upload_destination: '%kernel.project_dir%/public/uploads/blog_images'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true
+        blog_multi_images:
+            uri_prefix: /uploads/blog_multi_images
+            upload_destination: '%kernel.project_dir%/public/uploads/blog_multi_images'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true
+        blog_post_images:
+            uri_prefix: /uploads/blog_post_images
+            upload_destination: '%kernel.project_dir%/public/uploads/blog_post_images'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true
+        offer_images:
+            uri_prefix: /uploads/offer_images
+            upload_destination: '%kernel.project_dir%/public/uploads/offer_images'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            delete_on_remove: true
+            delete_on_update: true

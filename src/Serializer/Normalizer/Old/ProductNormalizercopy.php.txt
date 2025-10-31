@@ -1,0 +1,310 @@
+<?php
+
+namespace App\Serializer\Normalizer;
+
+use App\Entity\Product;
+use App\Services\GeolocationService;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+
+class ProductNormalizer implements NormalizerInterface
+{
+    private ObjectNormalizer $normalizer;
+    private RequestStack $requestStack;
+
+    public function __construct(
+        ObjectNormalizer $normalizer,
+        RequestStack $requestStack,
+        private GeolocationService $geolocationService,
+        private AuthorizationCheckerInterface $authorizationChecker
+    ) {
+        $this->normalizer = $normalizer;
+        $this->requestStack = $requestStack;
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return [
+            Product::class => true,
+        ];
+    }
+
+    public function supportsNormalization($data, string $format = null): bool
+    {
+        return $data instanceof Product;
+    }
+
+    public function normalize($object, string $format = null, array $context = [])
+    {
+        if (isset($context['circular_reference_limit'])) {
+            $context['circular_reference_limit']++;
+        } else {
+            $context['circular_reference_limit'] = 0;
+        }
+
+        if ($context['circular_reference_limit'] > 1) {
+            return null;
+        }
+
+        $request = $this->requestStack->getCurrentRequest();
+        $countryInfo = $this->geolocationService->lookup($request);
+
+        // Set country code from geolocation or request
+        $countryCode = $request?->query->get('country_code') ?? $countryInfo['code'];
+        $request->query->set('country_code', $countryCode);
+
+        $countryId = $request?->query->get('country_id');
+        $languageId = $request?->query->get('language_id');
+        $languageCode = $request?->query->get('language_code');
+        $asAdmin = $request?->query->get('as_admin');
+
+        $data = $this->normalizer->normalize($object, $format, $context);
+
+        // Always filter translations
+        $this->handleData($data, $languageId, $languageCode, 'productTranslates', 'language');
+
+        // Filter the productPrice based on country if not admin
+        if ($asAdmin !== 'true') {
+            $this->handleData($data, $countryId, $countryCode, 'productPrice', 'country');
+        }
+
+        $data['label'] = $this->getLabelForProduct($object, $languageId, $languageCode);
+        $data['geoInfo'] = $countryInfo;  // Add geo information to output
+
+        $leafProducts = $this->getLeafProducts($object);
+        $normalizedChildren = [];
+
+        // Add circular reference handler to context
+        $context[AbstractNormalizer::CIRCULAR_REFERENCE_HANDLER] = function ($object) {
+            return $object->getId();
+        };
+
+        // When normalizing promotions, use a limited context
+        $promotionContext = $context;
+        $promotionContext['groups'] = ['promotion:all'];
+
+        $now = new \DateTimeImmutable(); // current date for validity checks
+
+        foreach ($leafProducts as $leafProduct) {
+            $childContext = $context;
+            $childContext['circular_reference_limit'] = 0;
+
+            $normalizedChild = $this->normalizer->normalize($leafProduct, $format, $childContext);
+            $this->handleData($normalizedChild, $languageId, $languageCode, 'productTranslates', 'language');
+
+            // Filter productPrice for leaf product if not admin
+            if ($asAdmin !== 'true') {
+                $this->handleData($normalizedChild, $countryId, $countryCode, 'productPrice', 'country');
+            }
+
+            $normalizedChild['label'] = $this->getFullLabel($leafProduct, $languageId, $languageCode);
+            $normalizedChild['child'] = [];
+
+            // Handle promotions for leaf product
+            if (method_exists($leafProduct, 'getPromotions') && !$leafProduct->getPromotions()->isEmpty()) {
+                $promotions = $leafProduct->getPromotions();
+
+                $filteredPromotions = $promotions->filter(function ($promotion) use ($countryId, $countryCode, $now) {
+                    $validCountry = false;
+                    if ($countryId) {
+                        $validCountry = $promotion->getCountry() && $promotion->getCountry()->getId() == $countryId;
+                    } elseif ($countryCode) {
+                        $validCountry = $promotion->getCountry() && $promotion->getCountry()->getCode() == $countryCode;
+                    }
+                    // Validate promotion dates:
+                    $validDate = true;
+                    if ($promotion->getStartAt() !== null && $promotion->getStartAt() > $now) {
+                        $validDate = false;
+                    }
+                    if ($promotion->getEndAt() !== null && $promotion->getEndAt() < $now) {
+                        $validDate = false;
+                    }
+                    return $validCountry && $validDate;
+                });
+
+                if (!$filteredPromotions->isEmpty()) {
+                    $promotion = $filteredPromotions->first();
+                    $promotionPrice = null;
+
+                    if (method_exists($promotion, 'getPrice') && $promotion->getPrice() !== null) {
+                        $promotionPrice = $promotion->getPrice();
+                    } elseif (method_exists($promotion, 'getDiscount') && $promotion->getDiscount() !== null) {
+                        $originalPrice = !empty($normalizedChild['productPrice']) ? $normalizedChild['productPrice'][0]['price'] : null;
+                        if ($originalPrice !== null) {
+                            $discount = $promotion->getDiscount();
+                            $promotionPrice = $originalPrice - ($originalPrice * $discount / 100);
+                        }
+                    }
+                    $normalizedChild['promotionPrice'] = $promotionPrice;
+                    $normalizedChild['promotion'] = $this->normalizer->normalize($promotion, $format, $context);
+                } else {
+                    $normalizedChild['promotionPrice'] = null;
+                    $normalizedChild['promotion'] = null;
+                }
+            }
+
+            $normalizedChildren[] = $normalizedChild;
+        }
+
+        $data['child'] = $normalizedChildren;
+
+        // Handle promotions for main product
+        if (method_exists($object, 'getPromotions') && !$object->getPromotions()->isEmpty()) {
+            $promotions = $object->getPromotions();
+
+            $filteredPromotions = $promotions->filter(function ($promotion) use ($countryId, $countryCode, $now) {
+                $validCountry = false;
+                if ($countryId) {
+                    $validCountry = $promotion->getCountry() && $promotion->getCountry()->getId() == $countryId;
+                } elseif ($countryCode) {
+                    $validCountry = $promotion->getCountry() && $promotion->getCountry()->getCode() == $countryCode;
+                }
+                $validDate = true;
+                if ($promotion->getStartAt() !== null && $promotion->getStartAt() > $now) {
+                    $validDate = false;
+                }
+                if ($promotion->getEndAt() !== null && $promotion->getEndAt() < $now) {
+                    $validDate = false;
+                }
+                return $validCountry && $validDate;
+            });
+
+            if (!$filteredPromotions->isEmpty()) {
+                $promotion = $filteredPromotions->first();
+                $promotionPrice = null;
+
+                if (method_exists($promotion, 'getPrice') && $promotion->getPrice() !== null) {
+                    $promotionPrice = $promotion->getPrice();
+                } elseif (method_exists($promotion, 'getDiscount') && $promotion->getDiscount() !== null) {
+                    $originalPrice = !empty($data['productPrice']) ? $data['productPrice'][0]['price'] : null;
+                    if ($originalPrice !== null) {
+                        $discount = $promotion->getDiscount();
+                        $promotionPrice = $originalPrice - ($originalPrice * $discount / 100);
+                    }
+                }
+
+                $data['promotionPrice'] = $promotionPrice;
+                $data['promotion'] = $this->normalizer->normalize($promotion, $format, $context);
+            } else {
+                $data['promotionPrice'] = null;
+                $data['promotion'] = null;
+            }
+        }
+
+        return $data;
+    }
+
+    private function handleData(&$data, $id, $code, $entity, $target)
+    {
+        if (!isset($data[$entity]) || !is_array($data[$entity])) {
+            return;
+        }
+
+        $filteredData = [];
+
+        if ($id) {
+            $filteredData = array_values(array_filter(
+                $data[$entity],
+                function ($item) use ($id, $target) {
+                    return isset($item[$target]['id']) && $item[$target]['id'] == $id;
+                }
+            ));
+        } elseif ($code) {
+            $filteredData = array_values(array_filter(
+                $data[$entity],
+                function ($item) use ($code, $target) {
+                    return isset($item[$target]['code']) && $item[$target]['code'] == $code;
+                }
+            ));
+        }
+
+        // Fallback to default code if no entries found
+        if (empty($filteredData) && ($id || $code)) {
+            $fallbackCode = '';
+            if ($target === 'language') {
+                $fallbackCode = 'en';
+            } elseif ($target === 'country') {
+                $fallbackCode = 'US'; // Set your default country code here
+            }
+
+            if ($fallbackCode) {
+                $filteredData = array_values(array_filter(
+                    $data[$entity],
+                    function ($item) use ($target, $fallbackCode) {
+                        return isset($item[$target]['code']) && $item[$target]['code'] == $fallbackCode;
+                    }
+                ));
+            }
+        }
+
+        if ($id || $code) {
+            $data[$entity] = $filteredData;
+        }
+    }
+
+    private function getLeafProducts($product)
+    {
+        $leafProducts = [];
+
+        // If the product has no children, it's a leaf product
+        if ($product->getChild()->isEmpty()) {
+            $leafProducts[] = $product;
+        } else {
+            // Otherwise, traverse the children
+            foreach ($product->getChild() as $child) {
+                $leafProducts = array_merge($leafProducts, $this->getLeafProducts($child));
+            }
+        }
+
+        return $leafProducts;
+    }
+
+    public function getFullLabel($product, $languageId, $languageCode)
+    {
+        $labels = [];
+
+        // Traverse up the parent chain to collect labels
+        $currentProduct = $product;
+        while ($currentProduct !== null) {
+            $label = $this->getLabelForProduct($currentProduct, $languageId, $languageCode);
+            if ($label !== '') {
+                array_unshift($labels, $label);
+            }
+            $currentProduct = $currentProduct->getParent();
+        }
+
+        return implode(' ', $labels);
+    }
+
+    private function getLabelForProduct($product, $languageId, $languageCode)
+    {
+        $productTranslates = $product->getProductTranslates();
+
+        $filteredTranslates = $productTranslates->filter(function ($translate) use ($languageId, $languageCode) {
+            $language = $translate->getLanguage();
+            if ($languageId) {
+                return $language->getId() == $languageId;
+            } elseif ($languageCode) {
+                return $language->getCode() == $languageCode;
+            }
+            return false;
+        });
+
+        // Fallback to 'en'
+        if ($filteredTranslates->isEmpty()) {
+            $filteredTranslates = $productTranslates->filter(function ($translate) {
+                return $translate->getLanguage()->getCode() == 'en';
+            });
+        }
+
+        if (!$filteredTranslates->isEmpty()) {
+            return $filteredTranslates->first()->getTitle();
+        }
+
+        return '';
+    }
+}

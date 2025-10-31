@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+</head>
+
+<body>
+    <table style="width: 100%; font-size: 9pt; line-height: 1.4;">
+        <tr>
+            <!-- Colonne gauche : ARGORI -->
+            <td style="vertical-align: top; width: 60%;">
+                <strong style="font-size: 22px;">Devis Proformat</strong><br>
+
+                {% if countryCode == "FR" %}
+                <strong>ARGORI SAS France</strong><br>
+                29 B, rue Salvador Allende<br>
+                92220 Bagneux – France<br>
+                Tél : +33 (0) 768 968 507 / +33 (0) 695 839 120<br>
+                Email : <span>comptabilité.client@argori.com</span><br><br>
+                {% else %}
+                <strong>ARGORI SARL</strong><br>
+                angle bd Irak et bd Babel, immeuble ghars boujnane<br>
+                2ème étage, nr 8 oujda<br>
+                Tél : +212 6 606 688 82<br>
+                Email : <span>comptabilité.client@argori.com</span><br><br>
+                {% endif %}
+                Date d'envoi  : {{ bulk.createdAt|date('d/m/Y') }}<br><br>
+            </td>
+
+            <!-- Colonne droite : logo + client -->
+            <td style="text-align: right; vertical-align: top; width: 40%;">
+                <img src="{{ logoPath }}" alt="Logo ARGORI" style="height: 45px; margin-bottom: 5px;"><br>
+                <div style="text-align: left; padding-left: 10px;"> <!-- décalage vers la gauche -->
+                    {{bulk.firstName }} {{bulk.lastName }}<br>
+                    {{bulk.address }}<br>
+                    {{bulk.telephone|format_phone }}<br>
+                    {{bulk.email }}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div style="height: 20px;"></div> <!-- Espace entre l'en-tête et le reste du contenu -->
+</body>
+
+</html>

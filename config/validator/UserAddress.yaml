@@ -1,0 +1,61 @@
+App\Entity\UserAddress:
+    constraints:
+        - Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity:
+            fields: ['user', 'addressType']
+            message: 'You already have a {{ value }} address.'
+    properties:
+        firstName:
+            - NotBlank:
+                message: "First name is required."
+            - Length:
+                max: 255
+                maxMessage: "First name cannot exceed 255 characters."
+
+        lastName:
+            - NotBlank:
+                message: "Last name is required."
+            - Length:
+                max: 255
+                maxMessage: "Last name cannot exceed 255 characters."
+
+        email:
+            - NotBlank:
+                message: "Email is required."
+            - Email:
+                message: "Invalid email format."
+
+        telephone:
+            - NotBlank:
+                message: "Telephone is required."
+            - Regex:
+                pattern: "/^\\+?[0-9\\s\\-()]+$/"
+                message: "Telephone must be a valid phone number with 10 to 15 digits."
+
+        ville:
+            - NotBlank:
+                message: "City (ville) is required."
+            - Length:
+                max: 255
+                maxMessage: "City name cannot exceed 255 characters."
+
+        # zipCode:
+        #     - NotBlank:
+        #         message: "Zip code is required."
+        #     - Regex:
+        #         pattern: '/^\d{5}$/'
+        #         message: "Zip code must be a 5-digit number."
+
+        address:
+            - NotBlank:
+                message: "Address is required."
+            - Length:
+                max: 255
+                maxMessage: "Address cannot exceed 255 characters."
+
+        addressType:
+            - NotNull:
+                message: "Address type is required."
+
+        user:
+            - NotNull:
+                message: "User is required."

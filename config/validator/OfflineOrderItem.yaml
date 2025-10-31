@@ -1,0 +1,12 @@
+App\Entity\OfflineOrderItem:
+    properties:
+        quantity:
+            - NotBlank:
+                message: "Quantity is required."
+            - Positive:
+                message: "Quantity must be a positive number."
+        price:
+            - NotBlank:
+                message: "Price is required."
+            - Positive:
+                message: "Price must be a positive number."

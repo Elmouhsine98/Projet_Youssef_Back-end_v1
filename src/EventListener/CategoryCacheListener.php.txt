@@ -1,0 +1,22 @@
+<?php
+
+namespace App\EventListener;
+
+use App\Entity\Category;
+use Symfony\Contracts\Cache\TagAwareCacheInterface;
+use Doctrine\ORM\Event\PostUpdateEventArgs;
+
+class CategoryCacheListener
+{
+    public function __construct(
+        private TagAwareCacheInterface $cache
+    ) {}
+
+    public function postUpdate(Category $category, PostUpdateEventArgs $args): void
+    {
+        $this->cache->invalidateTags([
+            'category_' . $category->getId(),
+            'category_' . $category->getParent()?->getId()
+        ]);
+    }
+}

@@ -1,0 +1,106 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    user_images: "%kernel.project_dir%\\public\\uploads\\user_images"
+    brand_images: '%kernel.project_dir%/public/uploads/brand_images'
+    ingredient_images: '%kernel.project_dir%/public/uploads/ingredient_images'
+    brand_logos: '%kernel.project_dir%/public/uploads/brand_logos'
+    category_images: '%kernel.project_dir%/public/uploads/category_images'
+    category_banners: '%kernel.project_dir%/public/uploads/category_banners'
+    slider_images: '%kernel.project_dir%/public/uploads/slider_images'
+    product_images: '%kernel.project_dir%/public/uploads/product_images'
+    product_banners: '%kernel.project_dir%/public/uploads/product_banners'
+    product_multi_images: '%kernel.project_dir%/public/uploads/product_multi_images'
+    pack_images: '%kernel.project_dir%/public/uploads/pack_images'
+    blog_images: '%kernel.project_dir%/public/uploads/blog_images'
+    blog_multi_images: '%kernel.project_dir%/public/uploads/blog_multi_images'
+    blog_post_images: '%kernel.project_dir%/public/uploads/blog_post_images'
+    offer_images: '%kernel.project_dir%/public/uploads/offer_images'
+    invoiceDir: '%kernel.project_dir%/public/pdf/invoice'
+    wholesaleInvoiceDir: '%kernel.project_dir%/public/pdf/wholesale'
+    bulkInvoiceDir: '%kernel.project_dir%/public/pdf/bulk'
+    front_url: 'https://argori.com'
+    upload_url: 'https://api.argori.com/uploads/'
+    ip2location_bin: '%kernel.project_dir%/config/database/IP-COUNTRY-SAMPLE.BIN'
+    stripe.domain: '%env(STRIPE_DOMAIN)%'
+    successUrl: '%env(STRIPE_SUCCESS_URL)%'
+    cancelUrl: '%env(STRIPE_CANCEL_URL)%'
+    OlivApiKey: '%env(OLIVRAISON_KEY)%'
+    OlivApiSecret: '%env(OLIVRAISON_SECRET)%'
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        bind:
+            $projectDirectory: '%kernel.project_dir%'
+    App\Services\PriceFormatter: ~
+    App\Serializer\Normalizer\CategoryNormalizer:
+        arguments:
+            $normalizer: '@serializer.normalizer.object.inner'
+            $requestStack: '@request_stack'
+            $cache: '@cache.app'
+        tags:
+            - { name: 'serializer.normalizer', priority: 10 }
+    App\Serializer\Normalizer\ProductNormalizer:
+        arguments:
+            $normalizer: '@serializer.normalizer.object.inner'
+            $requestStack: '@request_stack'
+        tags:
+            - { name: 'serializer.normalizer', priority: 20 }
+    App\Serializer\Normalizer\BlogNormalizer:
+        arguments:
+            $normalizer: '@serializer.normalizer.object.inner'
+            $requestStack: '@request_stack'
+        tags:
+            - { name: 'serializer.normalizer', priority: 10 }
+    App\Serializer\Normalizer\PackNormalizer:
+        arguments:
+            $normalizer: '@serializer.normalizer.object.inner'
+            $requestStack: '@request_stack'
+        tags:
+            - { name: 'serializer.normalizer', priority: 10 }
+    App\Services\PaymentHandler:
+        arguments:
+            $domain: '%stripe.domain%'
+    App\Services\OlivraisonService:
+        arguments:
+    #% PDF
+    App\Services\PdfGeneratorService:
+        arguments:
+            $params: '@parameter_bag'
+    App\Twig\PhoneNumberExtension:
+        tags: ['twig.extension']
+    # Log
+    App\Services\EntityChangeTracker: ~
+    # provider
+    # App\State\Provider\CategoryStateProvider:
+    #     tags: [ { name: 'api_platform.state_provider', provider: 'category_item' } ]
+    # App\Serializer\Normalizer\PromotionNormalizer:
+    #     arguments:
+    #         $normalizer: '@serializer.normalizer.object.inner'
+    #     tags:
+    #         - { name: 'serializer.normalizer', priority: 10 }
+    # App\Serializer\Normalizer\PromoCodeNormalizer:
+    #     arguments:
+    #         $normalizer: '@serializer.normalizer.object.inner'
+    #     tags:
+    #         - { name: 'serializer.normalizer', priority: 10 }
+    App\EventListener\ExceptionListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.exception, method: onKernelException }
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones

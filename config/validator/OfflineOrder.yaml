@@ -1,0 +1,86 @@
+App\Entity\OfflineOrder:
+    properties:
+        uid:
+            - NotBlank:
+                message: "UID is required."
+            - Length:
+                max: 255
+                maxMessage: "UID cannot exceed 255 characters."
+        reference:
+            - NotBlank:
+                message: "Reference is required."
+            - Length:
+                max: 255
+                maxMessage: "Reference cannot exceed 255 characters."
+        firstName:
+            - NotBlank:
+                message: "First name is required."
+            - Length:
+                max: 255
+                maxMessage: "First name cannot exceed 255 characters."
+
+        lastName:
+            - NotBlank:
+                message: "Last name is required."
+            - Length:
+                max: 255
+                maxMessage: "Last name cannot exceed 255 characters."
+        email:
+            - Email:
+                message: "Invalid email format."
+            - Length:
+                max: 255
+                maxMessage: "Email cannot exceed 255 characters."
+        telephone:
+            - NotBlank:
+                message: "Telephone is required."
+            - Regex:
+                pattern: "/^\\+?[0-9\\s\\-()]+$/"
+                message: "Telephone must be a valid phone number with 10 to 15 digits."
+        address:
+            - NotBlank:
+                message: "Address is required."
+            - Length:
+                max: 255
+                maxMessage: "Address cannot exceed 255 characters."
+        ville:
+            - NotBlank:
+                message: "City is required."
+            - Length:
+                max: 255
+                maxMessage: "City cannot exceed 255 characters."
+        zipCode:
+            - NotBlank:
+                message: "Zip code is required."
+            # - Regex:
+            #     pattern: "/^\d{5}$/"
+            #     message: "Zip code must be a 5-digit number."
+        price:
+            - NotBlank:
+                message: "Price is required."
+            - Positive:
+                message: "Price must be a positive number."
+        itemsQuantity:
+            - NotBlank:
+                message: "Items quantity is required."
+            - Positive:
+                message: "Items quantity must be a positive number."
+        comment:
+            - Length:
+                max: 2500
+                maxMessage: "Comment cannot exceed 500 characters."
+        orderStatus:
+            - NotNull:
+                message: "Order status is required."
+        paymentMethod:
+            - NotNull:
+                message: "Payment method is required."
+        paymentStatus:
+            - NotNull:
+                message: "Payment status is required."
+        cgvAccepted:
+            - NotNull:
+                message: "Vous devez accepter les conditions générales de vente (CGV)."
+            - IdenticalTo:
+                value: true
+                message: "Vous devez accepter les conditions générales de vente (CGV)."

@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Filter;
+
+use ApiPlatform\Doctrine\Orm\Filter\AbstractFilter;
+use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
+use ApiPlatform\Metadata\Operation;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ManagerRegistry;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
+
+class RecursiveRangeFilter extends AbstractFilter
+{
+    private const OPERATORS = ['gt', 'lt', 'gte', 'lte', 'between'];
+
+    public function __construct(
+        ManagerRegistry $managerRegistry,
+        LoggerInterface $logger = null,
+        ?array $properties = null,
+        NameConverterInterface $nameConverter = null
+    ) {
+        parent::__construct($managerRegistry, $logger, $properties, $nameConverter);
+    }
+
+    protected function filterProperty(
+        string $property,
+        $value,
+        QueryBuilder $queryBuilder,
+        QueryNameGeneratorInterface $queryNameGenerator,
+        string $resourceClass,
+        Operation $operation = null,
+        array $context = []
+    ): void {
+        // Check if the property contains a range operator
+        $parts = explode('.', $property);
+        $operator = array_pop($parts);
+
+        if (!in_array($operator, self::OPERATORS, true)) {
+            return;
+        }
+
+        $fieldPath = implode('.', $parts);
+        $metadata = $this->getClassMetadata($resourceClass);
+        $alias = $queryBuilder->getRootAliases()[0];
+        $currentAlias = $alias;
+
+        // Handle nested properties with joins
+        foreach ($parts as $part) {
+            if ($metadata->hasAssociation($part)) {
+                $association = $metadata->getAssociationTargetClass($part);
+                $joinAlias = $queryNameGenerator->generateJoinAlias($part);
+
+                if (!$this->isJoined($queryBuilder, $currentAlias . '.' . $part)) {
+                    $queryBuilder->leftJoin("$currentAlias.$part", $joinAlias);
+                }
+
+                $currentAlias = $joinAlias;
+                $metadata = $this->getClassMetadata($association);
+            }
+        }
+
+        $field = "$currentAlias.$part";
+        $parameterName = $queryNameGenerator->generateParameterName($field);
+
+        switch ($operator) {
+            case 'gt':
+                $queryBuilder->andWhere("$field > :$parameterName");
+                break;
+            case 'lt':
+                $queryBuilder->andWhere("$field < :$parameterName");
+                break;
+            case 'gte':
+                $queryBuilder->andWhere("$field >= :$parameterName");
+                break;
+            case 'lte':
+                $queryBuilder->andWhere("$field <= :$parameterName");
+                break;
+            case 'between':
+                if (!str_contains($value, '..')) {
+                    return;
+                }
+                [$min, $max] = explode('..', $value, 2);
+                $queryBuilder
+                    ->andWhere("$field BETWEEN :{$parameterName}_min AND :{$parameterName}_max")
+                    ->setParameter("{$parameterName}_min", $min)
+                    ->setParameter("{$parameterName}_max", $max);
+                return;
+        }
+
+        $queryBuilder->setParameter($parameterName, $value);
+    }
+
+    public function getDescription(string $resourceClass): array
+    {
+        $description = [];
+        $metadata = $this->getClassMetadata($resourceClass);
+        $properties = $metadata->getFieldNames();
+
+        foreach ($properties as $property) {
+            if (!in_array($metadata->getTypeOfField($property), ['integer', 'float', 'decimal'])) {
+                continue;
+            }
+
+            foreach (self::OPERATORS as $operator) {
+                $description["$property.$operator"] = [
+                    'property' => $property,
+                    'type' => $operator === 'between' ? 'string' : 'number',
+                    'required' => false,
+                    'description' => sprintf('Filter by %s using %s operator', $property, strtoupper($operator)),
+                    'openapi' => [
+                        'example' => $operator === 'between' ? '100..200' : 150,
+                        'schema' => $operator === 'between' ? [
+                            'type' => 'string',
+                            'pattern' => '^\d+\.\.\d+$'
+                        ] : ['type' => 'number']
+                    ]
+                ];
+            }
+        }
+
+        return $description;
+    }
+
+    private function isJoined(QueryBuilder $queryBuilder, string $join): bool
+    {
+        foreach ($queryBuilder->getDQLPart('join') as $joins) {
+            foreach ($joins as $j) {
+                if ($j->getJoin() === $join) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+}

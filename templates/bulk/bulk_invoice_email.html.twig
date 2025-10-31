@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Devis B2B - ARGORI</title>
+    {% include 'emails/partials/order_email_styles.twig' %}
+</head>
+
+<body>
+
+    <div class="email-container">
+        <!-- HEADER -->
+        <div class="email-header">
+            Bonjour,
+
+            Nous avons reçu votre courriel et nous vous en remercions.
+
+            Soyez assurés que votre demande est prise en compte et qu’elle sera
+            traitée dans les meilleurs délais possibles.
+        </div>
+
+        <!-- BODY -->
+        <div class="email-body">
+            <h2>Bonjour {{ bulk.firstName }} {{ bulk.lastName }},</h2>
+
+            <p>Nous vous remercions vivement pour votre intérêt pour nos produits cosmétiques biologiques de luxe de la marque <strong>ARGORI</strong>. Nous avons le plaisir de vous informer que votre demande de commande a été bien reçue et que notre équipe commerciale va l'étudier avec soin.</p>
+
+            <p>Vous trouverez en pièce jointe un devis personnalisé détaillant nos prix pour notre gamme de produits naturels à base d’huile d’argan, de huile de pépins de figue de barbarie, eau de rose et bien plus encore.
+                Nous sommes convaincus que ces produits répondront à vos attentes et à celles de vos clients.</p>
+
+            <p>Si vous avez des questions ou des besoins spécifiques, n'hésitez pas à contacter notre équipe commerciale. Nous sommes à votre disposition pour discuter de vos besoins et de nos produits.</p>
+
+            <p>Vous pouvez répondre directement à cet email ou cliquer simplement sur le bouton ci-dessous ou vous rendre sur notre page de contact pour échanger avec nous.</p>
+
+            <!-- CTA BUTTON -->
+            <p style="text-align: center;">
+                <a href="https://argori.com/contact" class="cta-button">📩 Contacter notre équipe</a>
+            </p>
+
+            <h3>📞 Besoin d’assistance ?</h3>
+            <p>Répondez directement à cet email ou rendez-vous sur notre page de contact pour échanger avec nous.</p>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="email-footer">
+            🌿 Argori – Distributeur de confiance de produits cosmétiques biologiques<br>
+            &copy; {{ "now"|date("Y") }} Argori. Tous droits réservés.
+        </div>
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,70 @@
+App\Entity\User:
+    constraints:
+        - Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity:
+            fields: ['email']
+            message: 'This email is already in use.'
+        - Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity:
+            fields: ['username']
+            message: 'This username is already in use.'
+    properties:
+        email:
+            - NotBlank:
+                message: "Email is required."
+            - Email:
+                message: "Invalid email format."
+            - Length:
+                max: 255
+                maxMessage: "Email cannot exceed 255 characters."
+
+        username:
+            - NotBlank:
+                message: "Username is required."
+            - Length:
+                max: 255
+                maxMessage: "Username cannot exceed 255 characters."
+
+        password:
+            - NotBlank:
+                message: "Password is required."
+            - Length:
+                min: 8
+                minMessage: "Password must be at least 8 characters long."
+
+        firstName:
+            - NotBlank:
+                message: "First name is required."
+            - Length:
+                max: 255
+                maxMessage: "First name cannot exceed 255 characters."
+
+        lastName:
+            - NotBlank:
+                message: "Last name is required."
+            - Length:
+                max: 255
+                maxMessage: "Last name cannot exceed 255 characters."
+
+
+        newsletter:
+            - NotNull:
+                message: "Newsletter preference is required."
+            - Type: 
+                type: bool
+                message: "Newsletter must be a boolean value."
+
+        role:
+            - NotNull:
+                message: "A role must be assigned."
+
+        # country:
+        #     - NotNull:
+        #         message: "Country is required."
+
+        # UserAddress:
+        #     - Valid: ~
+
+        # orders:
+        #     - Valid: ~
+
+        # reviews:
+        #     - Valid: ~

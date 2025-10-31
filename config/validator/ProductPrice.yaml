@@ -1,0 +1,33 @@
+App\Entity\ProductPrice:
+    constraints:
+        - Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity:
+            fields: [product, country]
+            message: 'A product cannot have multiple prices in the same country.'
+    properties:
+        price:
+            - NotNull:
+                message: "Price is required."
+            - Type: 
+                type: float
+            - GreaterThan:
+                value: 0
+                message: "Price must be greater than zero."
+
+        country:
+            - NotNull:
+                message: "Country is required."
+
+        product:
+            - NotNull:
+                message: "Product is required."
+
+        createdAt:
+            - NotNull:
+                message: "CreatedAt timestamp is required."
+            - Type: 
+                type: \DateTimeImmutable
+
+        updatedAt:
+            - Type: 
+                type: \DateTimeImmutable
+                message: "UpdatedAt must be a valid datetime."

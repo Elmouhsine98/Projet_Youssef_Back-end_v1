@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Serializer\Normalizer;
+
+use App\Entity\Promotion;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+
+class PromotionNormalizer implements NormalizerInterface
+{
+    private ObjectNormalizer $normalizer;
+
+    public function __construct(ObjectNormalizer $normalizer)
+    {
+        $this->normalizer = $normalizer;
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return [
+            Promotion::class => true,
+        ];
+    }
+
+    public function supportsNormalization($data, string $format = null): bool
+    {
+        return $data instanceof Promotion;
+    }
+
+    public function normalize($object, string $format = null, array $context = [])
+    {
+        // Handle circular reference limit
+        if (isset($context['circular_reference_limit'])) {
+            $context['circular_reference_limit']++;
+        } else {
+            $context['circular_reference_limit'] = 0;
+        }
+
+        if ($context['circular_reference_limit'] > 1) {
+            return null;
+        }
+
+        // Normalize the promotion using default normalizer
+        $data = $this->normalizer->normalize($object, $format, $context);
+
+        // Prevent circular reference by removing promotions from products
+        if (isset($data['product']) && is_array($data['product'])) {
+            foreach ($data['product'] as &$productData) {
+                if (is_array($productData)) {
+                    unset($productData['promotions']);
+                }
+            }
+        }
+
+        return $data;
+    }
+}

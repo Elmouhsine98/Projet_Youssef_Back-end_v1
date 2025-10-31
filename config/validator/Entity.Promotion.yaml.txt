@@ -1,0 +1,56 @@
+App\Entity\Promotion:
+    # constraints:
+        # - Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity:
+            # fields: ['discount', 'country']
+            # message: "A promotion with this discount already exists for the selected country."
+
+    properties:
+        discount:
+            # - NotNull:
+            #     message: "Discount value is required."
+            - Range:
+                min: 1
+                max: 100
+                notInRangeMessage: "Discount must be between {{ min }}% and {{ max }}%."
+
+        startAt:
+            - NotNull:
+                message: "Start date is required."
+            - Type: \DateTimeInterface
+            - GreaterThanOrEqual:
+                value: "today"
+                message: "Start date cannot be in the past."
+
+        endAt:
+            - NotNull:
+                message: "End date is required."
+            - Type: \DateTimeInterface
+            - GreaterThan:
+                propertyPath: "startAt"
+                message: "End date must be later than the start date."
+
+        price:
+            # - NotNull:
+            #     message: "Price is required."
+            - Positive:
+                message: "Price must be a positive number."
+
+        status:
+            - NotNull:
+                message: "Status is required."
+            # - Choice:
+            #     choices: [0, 1] # 0 = inactive, 1 = active
+            #     message: "Status must be either 0 (inactive) or 1 (active)."
+
+        product:
+            - NotNull:
+                message: "At least one product must be associated with the promotion."
+
+        country:
+            - NotNull:
+                message: "A country must be associated with the promotion."
+
+        createdAt:
+            - NotNull:
+                message: "CreatedAt is required."
+            - Type: \DateTimeImmutable

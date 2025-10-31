@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Services;
+
+use App\Entity\User;
+use App\Entity\PromoCode;
+use App\Repository\UserPromoCodeRepository;
+
+class PrePromoCodeValidator
+{
+    public function __construct(
+        private UserPromoCodeRepository $userPromoCodeRepo
+    ) {}
+
+    public function validate(User $user, PromoCode $promoCode): void
+    {
+        // Rule 1: Check promo code validity (dates/status)
+        if (!$promoCode->isValid()) {
+            throw new \InvalidArgumentException("Promo code is expired or inactive.");
+        }
+
+        // Rule 2: Check country match
+        if ($user->getCountry() !== $promoCode->getCountry()) {
+            throw new \InvalidArgumentException("Promo code not valid in your country.");
+        }
+    }
+}

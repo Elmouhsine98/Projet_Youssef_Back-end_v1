@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\BulkProductRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\Put;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\Delete;
+use App\Enum\PartnerType;
+use App\Enum\ResponsabiliteType;
+use App\Filter\RecursiveDateFilter;
+use App\Filter\RecursiveSearchFilter;
+use Doctrine\DBAL\Types\Types;
+use Symfony\Component\Serializer\Annotation\Groups;
+
+#[ORM\Entity(repositoryClass: BulkProductRepository::class)]
+#[ApiFilter(RecursiveSearchFilter::class)]
+#[ApiFilter(RecursiveDateFilter::class)]
+#[ApiResource(
+    paginationClientItemsPerPage: true,
+    normalizationContext: ['groups' => ['bulkProduct:all']],
+    // denormalizationContext: ['groups' => ['partnerRequest:write']],
+    operations: [
+        new GetCollection(
+            // security: "is_granted('ACCESS_ROUTE', 'SHOW_ALL_REVIEWS')",
+            // securityMessage: 'You are not authorized to access this resource.',
+        ),
+        new Get(
+            // security: "is_granted('ACCESS_ROUTE', 'SHOW_REVIEW')",
+            // securityMessage: 'You are not authorized to access this resource.',
+        ),
+        new Post(
+            // security: "is_granted('ACCESS_ROUTE', 'ADD_REVIEW')",
+            // securityMessage: 'You are not authorized to access this resource.',
+        ),
+        new Put(
+            // security: "is_granted('ACCESS_ROUTE', 'UPDATE_REVIEW')",
+            // securityMessage: 'You are not authorized to access this resource.',
+        ),
+        new Delete(
+            // security: "is_granted('ACCESS_ROUTE', 'DELETE_REVIEW')",
+            // securityMessage: 'You are not authorized to access this resource.',
+        )
+    ]
+)]
+class BulkProduct
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    #[Groups(["bulkProduct:all"])]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne(inversedBy: 'bulkProducts')]
+    #[Groups(["bulkProduct:all"])]
+    private ?Product $product = null;
+
+    #[ORM\OneToMany(mappedBy: 'bulkProduct', targetEntity: BulkQuantity::class, cascade: ['persist', 'remove'])]
+    #[Groups(["bulkProduct:all"])]
+    #[ApiProperty(readableLink: true, writableLink: true)]
+    private Collection $bulkQuantities;
+
+    public function __construct()
+    {
+        $this->bulkQuantities = new ArrayCollection();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getProduct(): ?Product
+    {
+        return $this->product;
+    }
+
+    public function setProduct(?Product $product): static
+    {
+        $this->product = $product;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, BulkQuantity>
+     */
+    public function getBulkQuantities(): Collection
+    {
+        return $this->bulkQuantities;
+    }
+
+    public function addBulkQuantity(BulkQuantity $bulkQuantity): static
+    {
+        if (!$this->bulkQuantities->contains($bulkQuantity)) {
+            $this->bulkQuantities->add($bulkQuantity);
+            $bulkQuantity->setBulkProduct($this);
+        }
+
+        return $this;
+    }
+
+    public function removeBulkQuantity(BulkQuantity $bulkQuantity): static
+    {
+        if ($this->bulkQuantities->removeElement($bulkQuantity)) {
+            // set the owning side to null (unless already changed)
+            if ($bulkQuantity->getBulkProduct() === $this) {
+                $bulkQuantity->setBulkProduct(null);
+            }
+        }
+
+        return $this;
+    }
+}

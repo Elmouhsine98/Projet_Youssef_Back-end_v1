@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmation de votre commande</title>
+    {% include 'emails/partials/order_email_styles.twig' %}
+</head>
+
+<body>
+
+    <div class="email-container">
+        <!-- HEADER -->
+        <div class="email-header">
+            🛍️ Confirmation de votre commande
+        </div>
+
+        <!-- BODY -->
+        <div class="email-body">
+            <h2>Bonjour {{ order.fullName }},</h2>
+            <p>Merci d'avoir passé votre commande chez <strong>Argori</strong> ! Voici les détails :</p>
+
+            <h3>📌 Détails de votre commande :</h3>
+            <div class="order-summary">
+                <p><strong>🆔 Numéro de commande :</strong> {{ order.reference }}</p>
+                <p><strong>💰 Montant total :</strong> {{ order.price }} €</p>
+                <p><strong>📦 Statut :</strong> {{ order.orderStatus.value }}</p>
+                <p><strong>💳 Méthode de paiement :</strong> {{ order.paymentMethod.value }}</p>
+                <p><strong>💰 Statut de paiement :</strong> {{ order.paymentStatus.value }}</p>
+            </div>
+
+            <h3>📍 Adresse de Livraison :</h3>
+            <div class="address-block">
+                <p><strong>👤 Nom :</strong> {{ order.fullName }}</p>
+                <p><strong>📞 Téléphone :</strong> {{ order.telephone }}</p>
+                <p><strong>📧 Email :</strong> {{ order.email }}</p>
+                <p><strong>📍 Adresse :</strong> {{ order.address }}, {{ order.ville }} - {{ order.zipCode }}</p>
+            </div>
+
+            <h3>🛒 Articles commandés :</h3>
+            <ul class="order-items-list">
+                {% for item in order.offlineOrderItems %}
+                <li style="margin-bottom: 10px;">
+                    {% if item.product %}
+                    <strong>{{ item.product.fullTitle }}</strong> | {{ item.quantity }} x {{ item.price }} €
+                    {% elseif item.pack %}
+                    <strong>📦 PACK : {{ item.pack.packTranslates[0].title }}</strong> | {{ item.quantity }} x {{ item.price }} €
+                    <ul style="margin-top: 5px; padding-left: 15px;">
+                        {% for subItem in item.pack.packItems %}
+                        <li style="font-size: 14px; color: #555;">- {{ subItem.product.fullTitle }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+
+
+            <!-- CTA BUTTON -->
+            <p style="text-align: center;">
+                <a href="https://argori.com/offline/details/{{order.reference}}" class="cta-button">📦 Voir ma commande</a>
+            </p>
+
+            <h3>📞 Besoin d’aide ?</h3>
+            <p>Si vous avez des questions, <strong>répondez directement à cet email</strong>. Notre équipe est là pour vous aider !</p>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="email-footer">
+            🛍️ Argori - Merci pour votre confiance !<br>
+            &copy; {{ 'now' | date('Y') }} Argori. Tous droits réservés.
+        </div>
+    </div>
+
+</body>
+
+</html>

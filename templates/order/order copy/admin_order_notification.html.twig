@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nouvelle commande reçue</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #F8F9FA;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .email-container {
+            max-width: 800px;
+            /* Increased width */
+            margin: auto;
+            background-color: #FFFFFF;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            text-align: left;
+            padding: 20px;
+        }
+
+        .email-header {
+            background-color: #EFC368;
+            /* Gold */
+            color: #214842;
+            /* Dark Green */
+            text-align: center;
+            padding: 20px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .email-body {
+            color: #333;
+        }
+
+        .email-body h2,
+        .email-body h3 {
+            color: #214842;
+            /* Dark Green */
+            margin-bottom: 10px;
+        }
+
+        .order-summary {
+            background-color: #F9F9F9;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 5px solid #EFC368;
+            /* Gold Accent */
+            margin-bottom: 20px;
+        }
+
+        .address-section {
+            display: flex;
+            gap: 20px;
+            justify-content: space-between;
+        }
+
+        .address-block {
+            background-color: #F9F9F9;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            flex: 1;
+            min-width: 45%;
+        }
+
+        .order-items-list {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        .order-items-list li {
+            background-color: #FFF9E6;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 5px solid #EFC368;
+            /* Gold */
+        }
+
+        .cta-button {
+            display: inline-block;
+            background-color: #214842;
+            /* Dark Green */
+            color: #ffffff;
+            padding: 14px 24px;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .cta-button:hover {
+            background-color: #193A32;
+            /* Darker Green */
+            box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .email-footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 14px;
+            color: #666;
+            background-color: #F1F1F1;
+            border-top: 1px solid #ddd;
+        }
+
+        .cta-button.a,
+        .cta-button {
+            color: #fff !important;
+        }
+
+        @media (max-width: 768px) {
+            .address-section {
+                flex-direction: column;
+            }
+
+            .address-block {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="email-container">
+        <!-- HEADER -->
+        <div class="email-header">
+            🚀 Nouvelle commande reçue
+        </div>
+
+        <!-- BODY -->
+        <div class="email-body">
+            <h2>Bonjour Admin,</h2>
+            <p>Une nouvelle commande a été passée sur <strong>Argori</strong>. Voici les détails :</p>
+
+            <h3>📌 Détails de la commande :</h3>
+            <div class="order-summary">
+                <p><strong>🆔 Numéro de commande :</strong> {{ order.reference }}</p>
+                <p><strong>👤 Client :</strong> {{ order.user.fullName }} ({{ order.user.email }})</p>
+                <p><strong>💰 Montant total :</strong> {{ order.price }} €</p>
+                <p><strong>📦 Statut :</strong> {{ order.orderStatus.value }}</p>
+                <p><strong>💳 Méthode de paiement :</strong> {{ order.paymentMethod.value }}</p>
+            </div>
+
+            <!-- Billing & Delivery Addresses -->
+            <h3>📍 Informations de Facturation & Livraison :</h3>
+            <div class="address-section">
+                <div class="address-block">
+                    <h4>📍 Adresse de facturation</h4>
+                    <p><strong>👤 Nom :</strong> {{ order.billingAddress.fullName }}</p>
+                    <p><strong>📧 Email :</strong> {{ order.billingAddress.email }}</p>
+                    <p><strong>📞 Téléphone :</strong> {{ order.billingAddress.telephone }}</p>
+                    <p><strong>🏙️ Ville :</strong> {{ order.billingAddress.ville }}</p>
+                    <p><strong>📍 Adresse :</strong> {{ order.billingAddress.address }}</p>
+                    <p><strong>📮 Code postal :</strong> {{ order.billingAddress.zipCode }}</p>
+                </div>
+
+                <div class="address-block">
+                    <h4>📦 Adresse de livraison</h4>
+                    <p><strong>👤 Nom :</strong> {{ order.deliveryAddress.fullName }}</p>
+                    <p><strong>📧 Email :</strong> {{ order.deliveryAddress.email }}</p>
+                    <p><strong>📞 Téléphone :</strong> {{ order.deliveryAddress.telephone }}</p>
+                    <p><strong>🏙️ Ville :</strong> {{ order.deliveryAddress.ville }}</p>
+                    <p><strong>📍 Adresse :</strong> {{ order.deliveryAddress.address }}</p>
+                    <p><strong>📮 Code postal :</strong> {{ order.deliveryAddress.zipCode }}</p>
+                </div>
+            </div>
+
+            <!-- Ordered Items -->
+            <h3>🛒 Articles commandés :</h3>
+            <ul class="order-items-list">
+                {% for item in order.orderItems %}
+                <li>
+                    <strong>{{ item.product.fullTitle }}</strong> | {{ item.quantity }} x {{ item.price }} €
+                </li>
+                {% endfor %}
+            </ul>
+
+            <!-- CTA BUTTON -->
+            <p style="text-align: center;">
+                <a href="https://argori.com/profile" class="cta-button">🛍️ Voir la commande</a>
+            </p>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="email-footer">
+            📩 Argori Admin Panel<br>
+            &copy; {{ 'now' | date('Y') }} Argori. Tous droits réservés.
+        </div>
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-size: 10pt;
+            color: #333;
+            margin: 30px;
+        }
+
+        h2 {
+            text-transform: uppercase;
+            color: #2a4d3f;
+            margin-top: 40px;
+        }
+
+        .qte-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .qte-table th {
+            background-color: #dff0db;
+            text-align: center;
+            padding: 6px;
+            font-size: 9pt;
+            height: 20px;
+            text-transform: uppercase;
+        }
+
+        .qte-table td {
+            border-bottom: 1px solid #f1f2f1;
+            text-align: center;
+            padding: 6px;
+            font-size: 9pt;
+        }
+
+        .price-note {
+            font-size: 10pt;
+            margin: 6px 0 10px 0;
+            font-weight: bold;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+    </style>
+</head>
+
+<body>
+
+    {# 🔵 SECTION FR #}
+    {% for page in productsFr %}
+    {% if not loop.first %}
+    <div class="page-break"></div>
+    {% endif %}
+
+    <h2>Bulk cosmétic ingrédients</h2>
+    <p class="price-note">Prix en vrac en €/litre ou kg</p>
+
+    <table class="qte-table">
+        <thead>
+            <tr>
+                <th style="width: 52%; text-align: left; border-right: 1px solid #ccc; border-left: 1px solid #ccc; text-align: center; font-weight: bold;">DÉSIGNATION</th>
+                {% if page|length > 0 %}
+                {% set first = page[0] %}
+                {% for q in first.quantities %}
+                <th style="width: 8%; font-weight: bold;  border-right: 1px solid #ccc;">{{ q.qte }}</th>
+                {% endfor %}
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in page %}
+            <tr>
+                <td style="width: 52%; text-align: left; border-right: 1px solid #ccc; border-left: 1px solid #ccc; margin-bottom: 5px;">{{ product.productTitle }}</td>
+                {% for q in product.quantities %}
+                <td style="width: 8%;  border-right: 1px solid #ccc;">{{ q.price|number_format(2, ',', ' ') }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endfor %}
+
+    {# 🔴 SECTION EN #}
+    {% for page in productsEn %}
+    <div class="page-break"></div>
+
+    <h2>Bulk cosmétic ingrédients</h2>
+    <p class="price-note">Bulk price in €/litre or kg</p>
+
+    <table class="qte-table">
+        <thead>
+            <tr>
+                <th style="width: 52%; text-align: left; border-right: 1px solid #ccc; border-left: 1px solid #ccc; text-align: center; font-weight: bold;">DÉSIGNATION</th>
+                {% if page|length > 0 %}
+                {% set first = page[0] %}
+                {% for q in first.quantities %}
+                <th style="width: 8%;  border-right: 1px solid #ccc;">{{ q.qte }}</th>
+                {% endfor %}
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in page %}
+            <tr>
+                <td style="width: 52%; text-align: left; border-right: 1px solid #ccc; border-left: 1px solid #ccc; margin-bottom: 5px;">{{ product.productTitle }}</td>
+                {% for q in product.quantities %}
+                <td style="width: 8%; border-right: 1px solid #ccc;">{{ q.price|number_format(2, '.', ' ') }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endfor %}
+
+</body>
+
+</html>

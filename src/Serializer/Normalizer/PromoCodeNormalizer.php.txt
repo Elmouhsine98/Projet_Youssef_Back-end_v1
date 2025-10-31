@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Serializer\Normalizer;
+
+use App\Entity\PromoCode;
+use App\Services\GeolocationService;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+
+class PromoCodeNormalizer implements NormalizerInterface
+{
+    private ObjectNormalizer $normalizer;
+    private RequestStack $requestStack;
+    private GeolocationService $geolocationService;
+
+    public function __construct(
+        ObjectNormalizer $normalizer,
+        RequestStack $requestStack,
+        GeolocationService $geolocationService
+    ) {
+        $this->normalizer = $normalizer;
+        $this->requestStack = $requestStack;
+        $this->geolocationService = $geolocationService;
+    }
+
+    /**
+     * Indique que ce normalizer supporte l'entité PromoCode.
+     */
+    public function getSupportedTypes(?string $format): array
+    {
+        return [
+            PromoCode::class => true,
+        ];
+    }
+
+    public function supportsNormalization($data, string $format = null): bool
+    {
+        return $data instanceof PromoCode;
+    }
+
+    /**
+     * Récupère les informations du pays en fonction de l'IP de la requête.
+     *
+     * @param Request $request
+     *
+     * @return array Renvoie un tableau avec les clés 'code' et 'name'
+     */
+    public function lookup(Request $request): array
+    {
+        $ip = $request->getClientIp();
+        $countryInfo = $this->geolocationService->getCountryInfo($ip);
+
+        if ($countryInfo) {
+            return [
+                'code' => $countryInfo['countryCode'],
+                'name' => $countryInfo['countryName'],
+            ];
+        }
+
+        // Valeur par défaut si aucune information n'est trouvée.
+        return [
+            'code' => 'FR',
+            'name' => 'France',
+        ];
+    }
+
+    /**
+     * Normalise l'objet PromoCode.
+     *
+     * Si le pays associé au PromoCode (dans la propriété "country") ne correspond pas
+     * au pays déterminé par l'IP (ou surchargé par la query via "country_code"),
+     * la méthode renvoie null pour filtrer cet objet.
+     *
+     * @param PromoCode $object
+     * @param string|null $format
+     * @param array $context
+     *
+     * @return array|null
+     */
+    public function normalize($object, string $format = null, array $context = [])
+    {
+        // Gestion de la récursion pour éviter les boucles infinies
+        if (isset($context['circular_reference_limit'])) {
+            $context['circular_reference_limit']++;
+        } else {
+            $context['circular_reference_limit'] = 0;
+        }
+        if ($context['circular_reference_limit'] > 1) {
+            return null;
+        }
+
+        // Récupération de la requête courante
+        $request = $this->requestStack->getCurrentRequest();
+
+        // Détermine le pays du client à partir de l'IP
+        $countryInfo = $this->lookup($request);
+        // Permet de surcharger via la query string si nécessaire
+        $countryCode = $request?->query->get('country_code') ?? $countryInfo['code'];
+
+        // Normalisation de base via l'ObjectNormalizer
+        $data = $this->normalizer->normalize($object, $format, $context);
+
+        // Si le PromoCode est lié à un pays (champ "country") et que le code ne correspond pas,
+        // on ne renvoie rien (l'objet sera filtré).
+        if (isset($data['country']) && is_array($data['country'])) {
+            if ($data['country']['code'] !== $countryCode) {
+                return null;
+            }
+        }
+
+        // Optionnel : ajout d'une information sur le pays du client dans le résultat
+        $data['current_country'] = $countryInfo;
+
+        return $data;
+    }
+}

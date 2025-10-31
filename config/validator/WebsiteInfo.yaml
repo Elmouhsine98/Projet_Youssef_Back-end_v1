@@ -1,0 +1,47 @@
+App\Entity\WebsiteInfo:
+    properties:
+        primaryPhone:
+            - NotBlank:
+                message: "The primary phone number is required."
+            - Length:
+                max: 255
+                maxMessage: "The primary phone number cannot exceed 255 characters."
+            - Regex:
+                pattern: "/^\\+?[0-9\\s\\-()]+$/"
+                message: "The primary phone number must be valid."
+        secondaryPhone:
+            - Length:
+                max: 255
+                maxMessage: "The secondary phone number cannot exceed 255 characters."
+            - Regex:
+                pattern: "/^\\+?[0-9\\s\\-()]+$/"
+                message: "The secondary phone number must be valid."
+        primaryEmail:
+            - NotBlank:
+                message: "The primary email is required."
+            - Email:
+                message: "The primary email must be valid."
+            - Length:
+                max: 255
+                maxMessage: "The primary email cannot exceed 255 characters."
+        secondaryEmail:
+            - Email:
+                message: "The secondary email must be valid."
+            - Length:
+                max: 255
+                maxMessage: "The secondary email cannot exceed 255 characters."
+        address:
+            - NotBlank:
+                message: "The address is required."
+            - Length:
+                max: 65535
+                maxMessage: "The address cannot exceed 65535 characters."
+        workingTime:
+            - NotBlank:
+                message: "The working time is required."
+            - Length:
+                max: 65535
+                maxMessage: "The working time cannot exceed 65535 characters."
+        createdAt:
+            - NotNull:
+                message: "The creation date is required."

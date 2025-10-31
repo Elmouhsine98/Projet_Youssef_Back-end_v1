@@ -1,0 +1,37 @@
+<?php
+
+// src/EventSubscriber/LanguageContextSubscriber.php
+namespace App\EventSubscriber;
+
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use ApiPlatform\Core\EventListener\EventPriorities;
+use ApiPlatform\Symfony\EventListener\EventPriorities as EventListenerEventPriorities;
+use Symfony\Component\HttpKernel\Event\ViewEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+
+class LanguageContextSubscriber implements EventSubscriberInterface
+{
+    public static function getSubscribedEvents()
+    {
+        return [
+            KernelEvents::VIEW => ['onKernelView', EventListenerEventPriorities::PRE_SERIALIZE],
+        ];
+    }
+
+    public function onKernelView(ViewEvent $event)
+    {
+        $request = $event->getRequest();
+        $languageId = $request->query->get('language_id');
+
+        // dd($languageId);
+
+        if ($languageId) {
+            $context = $request->attributes->get('_api_normalization_context', []);
+            // dd($context);
+            $context['language_id'] = $languageId;
+            $request->attributes->set('_api_normalization_context', $context);
+        }
+    }
+}

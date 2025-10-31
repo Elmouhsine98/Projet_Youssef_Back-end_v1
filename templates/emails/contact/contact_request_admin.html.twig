@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nouvelle demande de contact</title>
+</head>
+
+<body style="font-family: Arial, sans-serif; background-color: #F8F9FA; margin: 0; padding: 20px; text-align: center;">
+    <div style="max-width: 700px; margin: auto; background-color: #FFFFFF; border-radius: 8px; border: 1px solid #ddd; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1); padding: 20px;">
+        <div style="background-color: #EFC368; color: #214842; text-align: center; padding: 20px; font-size: 22px; font-weight: bold;">
+            📩 Nouvelle demande de contact
+        </div>
+
+        <div style="color: #333; text-align: left;">
+            <h2 style="color: #214842;">Bonjour,</h2>
+            <p>Une nouvelle demande de contact a été soumise sur <strong>Argori</strong>. Voici les détails :</p>
+
+            <div style="background-color: #F9F9F9; padding: 15px; border-radius: 6px; border-left: 5px solid #EFC368; margin-bottom: 20px;">
+                <p><strong>👤 Nom :</strong> {{ contactRequest.fullName }}</p>
+                <p><strong>📧 Email :</strong> {{ contactRequest.email }}</p>
+
+                {% if contactRequest.telephone %}
+                <p><strong>📞 Téléphone :</strong> {{ contactRequest.telephone }}</p>
+                {% endif %}
+
+                {% if contactRequest.fixe %}
+                <p><strong>📠 Fixe :</strong> {{ contactRequest.fixe }}</p>
+                {% endif %}
+
+                {% if contactRequest.whatsapp %}
+                <p><strong>💬 WhatsApp :</strong> {{ contactRequest.whatsapp }}</p>
+                {% endif %}
+
+                <p><strong>📜 Sujet :</strong> {{ contactRequest.subject }}</p>
+                <p><strong>📝 Message :</strong></p>
+                <p style="border-left: 3px solid #EFC368; padding-left: 10px;">{{ contactRequest.message }}</p>
+            </div>
+
+            <p style="text-align: center;">
+                <a href="https://argori.com/admin/contact-requests"
+                    style="display: inline-block; background-color: #214842; color: #ffffff; padding: 12px 20px;
+          text-decoration: none; font-size: 16px; font-weight: bold; border-radius: 8px;">
+                    📂 Voir la demande
+                </a>
+            </p>
+        </div>
+
+        <div style="text-align: center; padding: 15px; font-size: 14px; color: #666; background-color: #F1F1F1; border-top: 1px solid #ddd;">
+            📩 Argori Admin Panel<br>
+            &copy; {{ 'now' | date('Y') }} Argori. Tous droits réservés.
+        </div>
+    </div>
+</body>
+
+</html>

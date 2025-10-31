@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nouvelle commande hors ligne</title>
+</head>
+
+<body style="font-family: 'Arial', sans-serif; background-color: #F8F9FA; margin: 0; padding: 20px; text-align: center;">
+    <div style="max-width: 800px; margin: auto; background-color: #FFFFFF; border-radius: 8px; border: 1px solid #ddd; box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1); overflow: hidden; text-align: left; padding: 20px;">
+        <div style="background-color: #EFC368; color: #214842; text-align: center; padding: 20px; font-size: 24px; font-weight: bold;">
+            🚀 Nouvelle commande hors ligne reçue
+        </div>
+
+        <div style="color: #333;">
+            <h2 style="color: #214842; margin-bottom: 10px;">Bonjour Admin,</h2>
+            <p>Une nouvelle commande hors ligne a été enregistrée sur <strong>Argori</strong>. Voici les détails :</p>
+            <h3 style="color: #214842; margin-bottom: 10px;">📌 Détails de la commande :</h3>
+            <div style="background-color: #F9F9F9; padding: 10px; border-radius: 6px; border-left: 5px solid #EFC368; margin-bottom: 20px;">
+                <p><strong>🆔 Numéro de commande :</strong> {{ order.reference }}</p>
+                <p><strong>👤 Client :</strong> {{ order.fullName }} ({{ order.email }})</p>
+                <p><strong>💰 Montant total :</strong> {{ order.price }} €</p>
+                <p><strong>📦 Statut :</strong> {{ order.orderStatus.value }}</p>
+                <p><strong>💳 Méthode de paiement :</strong> {{ order.paymentMethod.value }}</p>
+            </div>
+
+            <h3 style="color: #214842; margin-bottom: 10px;">📍 Adresse du client :</h3>
+            <div style="display: flex; gap: 20px; justify-content: space-between;">
+                <div style="background-color: #F9F9F9; padding: 15px; border-radius: 6px; border: 1px solid #ddd; flex: 1; min-width: 45%;">
+                    <p><strong>👤 Nom :</strong> {{ order.fullName }}</p>
+                    <p><strong>📧 Email :</strong> {{ order.email }}</p>
+                    <p><strong>📞 Téléphone :</strong> {{ order.telephone }}</p>
+                    <p><strong>🏙️ Ville :</strong> {{ order.ville }}</p>
+                    <p><strong>📍 Adresse :</strong> {{ order.address }}</p>
+                    <p><strong>📮 Code postal :</strong> {{ order.zipCode }}</p>
+                </div>
+            </div>
+
+            <h3 style="color: #214842; margin-bottom: 10px;">🛒 Articles commandés :</h3>
+            <ul style="list-style-type: none; padding-left: 0;">
+                {% for item in order.offlineOrderItems %}
+                <li style="background-color: #FFF9E6; margin-bottom: 10px; padding: 10px; border-radius: 6px; border-left: 5px solid #EFC368;">
+                    {% if item.product %}
+                    <strong>{{ item.product.fullTitle }}</strong> | {{ item.quantity }} x {{ item.price }} €
+                    {% elseif item.pack %}
+                    <strong>📦 PACK : {{ item.pack.packTranslates[0].title }}</strong> | {{ item.quantity }} x {{ item.price }} €
+                    <ul style="margin-top: 5px; padding-left: 15px;">
+                        {% for subItem in item.pack.packItems %}
+                        <li style="font-size: 14px; color: #555;">- {{ subItem.product.fullTitle }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+
+
+            <p style="text-align: center;">
+                <a href="https://argori.com/profile" style="display: inline-block; background-color: #214842; color: #ffffff !important; padding: 14px 24px; text-decoration: none; font-size: 16px; font-weight: bold; border-radius: 8px; box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2); transition: all 0.3s ease-in-out;">🛍️ Voir la commande</a>
+            </p>
+        </div>
+
+        <div style="text-align: center; padding: 15px; font-size: 14px; color: #666; background-color: #F1F1F1; border-top: 1px solid #ddd;">
+            📩 Argori Admin Panel<br>
+            &copy; {{ 'now' | date('Y') }} Argori. Tous droits réservés.
+        </div>
+    </div>
+</body>
+
+</html>

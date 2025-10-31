@@ -1,0 +1,240 @@
+<?php
+
+namespace App\Serializer\Normalizer;
+
+use App\Entity\Product;
+use App\Services\GeolocationService;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+
+class ProductNormalizerOld implements NormalizerInterface
+{
+    private ObjectNormalizer $normalizer;
+    private RequestStack $requestStack;
+
+    public function __construct(
+        ObjectNormalizer $normalizer,
+        RequestStack $requestStack,
+        private GeolocationService $geolocationService
+    ) {
+        $this->normalizer = $normalizer;
+        $this->requestStack = $requestStack;
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return [
+            Product::class => true,
+        ];
+    }
+
+    public function supportsNormalization($data, string $format = null): bool
+    {
+        return $data instanceof Product;
+    }
+
+    public function lookup(Request $request): array
+    {
+        $ip = $request->getClientIp();
+
+        $countryInfo = $this->geolocationService->getCountryInfo($ip);
+
+        if (!$countryInfo) {
+            return [
+                'code' => $countryInfo['countryCode'],
+                'name' => $countryInfo['countryName'],
+            ];
+        }
+
+        return [
+            'code' => "FR",
+            'name' => "France",
+        ];
+
+        // return [
+        //     'error' => 'Country information not found.',
+        // ];
+    }
+
+
+    public function normalize($object, string $format = null, array $context = [])
+    {
+        // $context['circular_reference_handler'] = function ($object) {
+        //     return $object->getId();
+        // };
+        // Avoid infinite recursion
+        if (isset($context['circular_reference_limit'])) {
+            $context['circular_reference_limit']++;
+        } else {
+            $context['circular_reference_limit'] = 0;
+        }
+
+        if ($context['circular_reference_limit'] > 1) {
+            return null;
+        }
+        $req = new Request();
+        // Get the current request to access query parameters
+        $request = $this->requestStack->getCurrentRequest();
+        $countryInfo = $this->lookup($request);
+
+        // $request->query->set('country_code', $countryInfo['code']);
+
+        // $countryId = $request?->query->get('country_id');
+        // $countryCode = $request?->query->get('country_code');
+
+        $countryCode = $request?->query->get('country_code') ?? $countryInfo['code'];
+        $request->query->set('country_code', $countryCode);
+
+        $countryId = $request?->query->get('country_id');
+
+        $languageId = $request?->query->get('language_id');
+        $languageCode = $request?->query->get('language_code');
+
+
+        // dd($countryCode);
+
+
+        // Normalize the root product
+        $data = $this->normalizer->normalize($object, $format, $context);
+
+        // Filter the productTranslates based on language
+        $this->handleData($data, $languageId, $languageCode, 'productTranslates', 'language');
+        // Filter the productPrice based on country
+        $this->handleData($data, $countryId, $countryCode, 'productPrice', 'country');
+
+        // Set the 'label' field using getFullLabel()
+        $data['label'] = $this->getLabelForProduct($object, $languageId, $languageCode);
+
+        // Get all leaf products under the root product
+        $leafProducts = $this->getLeafProducts($object);
+
+        // Normalize leaf products and include them in 'child' array
+        $normalizedChildren = [];
+        foreach ($leafProducts as $leafProduct) {
+            $childContext = $context;
+            $childContext['circular_reference_limit'] = 0; // Reset limit for child products
+
+            $normalizedChild = $this->normalizer->normalize($leafProduct, $format, $childContext);
+
+            // Filter the productTranslates based on language for the leaf product
+            $this->handleData($normalizedChild, $languageId, $languageCode, 'productTranslates', 'language');
+            // Filter the productPrice based on country
+            $this->handleData($normalizedChild, $countryId, $countryCode, 'productPrice', 'country');
+
+            // Set the 'label' field for the leaf product using full label
+            $normalizedChild['label'] = $this->getFullLabel($leafProduct, $languageId, $languageCode);
+
+            // Set 'child' to an empty array for leaf products
+            $normalizedChild['child'] = [];
+
+            $normalizedChildren[] = $normalizedChild;
+        }
+
+        $data['child'] = $normalizedChildren;
+
+        return $data;
+    }
+
+    private function handleData(&$data, $id, $code, $entity, $target)
+    {
+        if (!isset($data[$entity]) || !is_array($data[$entity])) {
+            return;
+        }
+
+        $filteredData = [];
+
+        if ($id) {
+            $filteredData = array_values(array_filter(
+                $data[$entity],
+                function ($item) use ($id, $target) {
+                    return isset($item[$target]['id']) && $item[$target]['id'] == $id;
+                }
+            ));
+        } elseif ($code) {
+            $filteredData = array_values(array_filter(
+                $data[$entity],
+                function ($item) use ($code, $target) {
+                    return isset($item[$target]['code']) && $item[$target]['code'] == $code;
+                }
+            ));
+        }
+
+        // Fallback to 'en'
+        if (empty($filteredData) && ($id || $code)) {
+            $filteredData = array_values(array_filter(
+                $data[$entity],
+                function ($item) use ($target) {
+                    return isset($item[$target]['code']) && $item[$target]['code'] == 'en';
+                }
+            ));
+        }
+
+        if ($id || $code) {
+            $data[$entity] = $filteredData;
+        }
+    }
+
+    private function getLeafProducts($product)
+    {
+        $leafProducts = [];
+
+        // If the product has no children, it's a leaf product
+        if ($product->getChild()->isEmpty()) {
+            $leafProducts[] = $product;
+        } else {
+            // Otherwise, traverse the children
+            foreach ($product->getChild() as $child) {
+                $leafProducts = array_merge($leafProducts, $this->getLeafProducts($child));
+            }
+        }
+
+        return $leafProducts;
+    }
+
+    private function getFullLabel($product, $languageId, $languageCode)
+    {
+        $labels = [];
+
+        // Traverse up the parent chain to collect labels
+        $currentProduct = $product;
+        while ($currentProduct !== null) {
+            $label = $this->getLabelForProduct($currentProduct, $languageId, $languageCode);
+            if ($label !== '') {
+                array_unshift($labels, $label);
+            }
+            $currentProduct = $currentProduct->getParent();
+        }
+
+        return implode(' ', $labels);
+    }
+
+    private function getLabelForProduct($product, $languageId, $languageCode)
+    {
+        $productTranslates = $product->getProductTranslates();
+
+        $filteredTranslates = $productTranslates->filter(function ($translate) use ($languageId, $languageCode) {
+            $language = $translate->getLanguage();
+            if ($languageId) {
+                return $language->getId() == $languageId;
+            } elseif ($languageCode) {
+                return $language->getCode() == $languageCode;
+            }
+            return false;
+        });
+
+        // Fallback to 'en'
+        if ($filteredTranslates->isEmpty()) {
+            $filteredTranslates = $productTranslates->filter(function ($translate) {
+                return $translate->getLanguage()->getCode() == 'en';
+            });
+        }
+
+        if (!$filteredTranslates->isEmpty()) {
+            return $filteredTranslates->first()->getTitle();
+        }
+
+        return '';
+    }
+}

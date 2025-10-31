@@ -1,0 +1,14 @@
+App\Entity\Role:
+    properties:
+        name:
+            - NotBlank:
+                message: "The name cannot be blank."
+            - Regex:
+                pattern: "/^ROLE_[A-Z0-9_]+$/"
+                message: "The name must start with 'ROLE_' and be uppercase."
+        createdAt:
+            - NotNull:
+                message: "The createdAt field is required."
+            - LessThanOrEqual:
+                value: "now"
+                message: "The createdAt date cannot be in the future."

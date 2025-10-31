@@ -1,0 +1,33 @@
+App\Entity\Reviews:
+    properties:
+        rating:
+            - NotNull:
+                message: "Rating is required."
+            - Type: integer
+            - Range:
+                min: 1
+                max: 5
+                notInRangeMessage: "Rating must be between 1 and 5."
+
+        message:
+            - Length:
+                max: 255
+                maxMessage: "Message cannot exceed 255 characters."
+
+        status:
+            - NotNull:
+                message: "Status is required."
+            - Type: bool
+
+        user:
+            - NotNull:
+                message: "User must be specified."
+
+        product:
+            - NotNull:
+                message: "Product must be specified."
+
+        createdAt:
+            - NotNull:
+                message: "CreatedAt timestamp is required."
+            - Type: \DateTimeImmutable

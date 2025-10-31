@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stripe Payment Gateway</title>
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        crossorigin="anonymous" />
+</head>
+
+<body>
+    <div class="container py-5">
+        <h2 class="mb-4">Secure Payment with Stripe</h2>
+
+        <!-- Success / Error Messages -->
+        {% for message in app.flashes('success') %}
+        <div class="alert alert-success">{{ message }}</div>
+        {% endfor %}
+        {% for message in app.flashes('error') %}
+        <div class="alert alert-danger">{{ message }}</div>
+        {% endfor %}
+
+        <div class="card p-4">
+            <form id="payment-form">
+                <!-- Apple Pay / Google Pay Button -->
+                <div id="payment-request-button" class="mb-3"></div>
+
+                <!-- Card Element (Fallback) -->
+                <div id="card-element" class="form-control mb-3"></div>
+
+                <!-- Payment Status Messages -->
+                <div id="payment-message" class="text-danger mb-3" style="display: none;"></div>
+
+                <!-- Payment Button -->
+                <button
+                    id="pay-button"
+                    class="btn btn-primary w-100"
+                    type="submit"
+                    disabled>
+                    Pay
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stripe SDK -->
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+        const stripe = Stripe("{{ stripe_key }}"); // Use Stripe Publishable Key from Symfony Configuration
+        let elements, paymentRequest;
+
+        async function createPaymentIntent() {
+            const response = await fetch("{{ path('stripe_create_payment_intent') }}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    amount: 500,
+                    currency: "usd"
+                }) // Secure the amount server-side
+            });
+            return response.json();
+        }
+
+        async function initializePayment() {
+            // Create a PaymentIntent
+            const data = await createPaymentIntent();
+            if (data.error) {
+                showMessage(data.error);
+                return;
+            }
+
+            const clientSecret = data.clientSecret;
+            elements = stripe.elements({
+                clientSecret
+            });
+
+            // 1️⃣ **Setup Apple Pay / Google Pay**
+            paymentRequest = stripe.paymentRequest({
+                country: "US",
+                currency: "usd",
+                total: {
+                    label: "Demo Payment",
+                    amount: 500, // $5.00 in cents
+                },
+                requestPayerName: true,
+                requestPayerEmail: true,
+            });
+
+            const canMakePayment = await paymentRequest.canMakePayment();
+            if (canMakePayment) {
+                const prButton = elements.create("paymentRequestButton", {
+                    paymentRequest
+                });
+                prButton.mount("#payment-request-button");
+            } else {
+                document.getElementById("payment-request-button").style.display = "none";
+            }
+
+            paymentRequest.on("paymentmethod", async (event) => {
+                const {
+                    error
+                } = await stripe.confirmCardPayment(clientSecret, {
+                    payment_method: event.paymentMethod.id,
+                });
+                if (error) {
+                    event.complete("fail");
+                    showMessage(error.message);
+                } else {
+                    event.complete("success");
+                    showMessage("Payment Successful!");
+                }
+            });
+
+            // 2️⃣ **Setup Card Element (Fallback)**
+            const cardElement = elements.create("card");
+            cardElement.mount("#card-element");
+
+            cardElement.on("change", (event) => {
+                document.getElementById("pay-button").disabled = event.empty;
+                showMessage(event.error ? event.error.message : "");
+            });
+
+            // 3️⃣ **Handle Form Submission for Card Payments**
+            document.getElementById("payment-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                setLoading(true);
+
+                const {
+                    error
+                } = await stripe.confirmCardPayment(clientSecret, {
+                    payment_method: {
+                        card: elements.getElement("card")
+                    },
+                });
+
+                if (error) {
+                    showMessage(error.message);
+                } else {
+                    showMessage("Payment Successful!");
+                }
+                setLoading(false);
+            });
+        }
+
+        function showMessage(message) {
+            const messageDiv = document.getElementById("payment-message");
+            if (!message) {
+                messageDiv.style.display = "none";
+            } else {
+                messageDiv.style.display = "block";
+                messageDiv.textContent = message;
+            }
+        }
+
+        function setLoading(isLoading) {
+            document.getElementById("pay-button").disabled = isLoading;
+        }
+
+        document.addEventListener("DOMContentLoaded", initializePayment);
+    </script>
+</body>
+
+</html>

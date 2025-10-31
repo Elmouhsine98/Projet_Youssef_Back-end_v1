@@ -1,0 +1,46 @@
+App\Entity\Order:
+    properties:
+        billingAddress:
+            - NotBlank:
+                message: "Billing address is required."
+        deliveryAddress:
+            - NotBlank:
+                message: "Delivery address is required."
+        price:
+            - NotBlank:
+                message: "Price is required."
+            - Positive:
+                message: "Price must be a positive number."
+        itemsQuantity:
+            - Positive:
+                message: "Items quantity must be a positive number."
+        comment:
+            - Length:
+                max: 500
+                maxMessage: "Comment cannot exceed 500 characters."
+        reference:
+            - NotBlank:
+                message: "Reference is required."
+            - Length:
+                max: 255
+                maxMessage: "Reference cannot exceed 255 characters."
+        orderStatus:
+            - NotNull:
+                message: "Order status is required."
+        paymentMethod:
+            - NotNull:
+                message: "Payment method is required."
+        paymentStatus:
+            - NotNull:
+                message: "Payment status is required."
+        user:
+            - NotNull:
+                message: "User is required."
+        orderItems:
+            - Valid: ~
+        cgvAccepted:
+            - NotNull:
+                message: "Vous devez accepter les conditions générales de vente (CGV)."
+            - IdenticalTo:
+                value: true
+                message: "Vous devez accepter les conditions générales de vente (CGV)."

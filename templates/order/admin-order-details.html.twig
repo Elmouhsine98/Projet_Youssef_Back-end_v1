@@ -1,0 +1,161 @@
+{% block content %}
+<link rel="stylesheet" href="{{ asset('css/orderStyles.css') }}">
+<div class="hb-container" style="max-width: 60rem;">
+    <div class="card hb-card" style="box-shadow: var(--shadow); min-height: 70vh;padding: 37px;">
+        <div class="card-header border-0 pt-5" style="text-align:center;margin:0 0 35px 0;background-color: #f25c4f;padding: 15px 0px;border-radius: 5px;">
+            <span class="card-title align-items-start flex-column" style="color:#fff;">
+                <span class="card-label fw-bold fs-3 mb-1" style="font-size: 20px;">Bon De Commmande</span>
+            </span>
+        </div>
+        <div class="card-body py-3">
+            <div class="hbcontainer">
+                <!-- Header Information -->
+                <div class="row hb-m-row">
+                    <div class="col-6 d-flex hb-justify-content-end align-items-center">
+                        <div class="hb-order-info">
+                            <div class="hb-cmd-info mb-5">
+                                <p class="hb-p-10" style="color: #000;">
+                                    <span class="fw-bold hb-info-text" style="font-weight:600;width:170px;display:inline-block;font-size: 14px;">Numero de commande :</span>
+                                    <span class="hb-info-value" style="font-size: 17px;">{{ order.reference }}</span>
+                                </p>
+                                <p class="hb-p-10" style="color: #000;">
+                                    <span class="fw-bold hb-info-text" style="font-weight:600;width:170px;display:inline-block;font-size: 14px;">Date Commande :</span>
+                                    <span class="hb-info-value" style="font-size: 17px;">{{ order.createdAt|date('d-m-Y') }}</span>
+                                </p>
+                                <p class="hb-p-10" style="color: #000;">
+                                    <span class="fw-bold hb-info-text" style="font-weight:600;width:170px;display:inline-block;font-size: 14px;">Methode de payemet :</span>
+                                    <span class="hb-info-value" style="font-size: 17px;">
+                                        {{ order.paymentMethod == 'delivery' ? 'À la delivery' : 'Par Carte bancaire' }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- User and Address Information -->
+                <div class="row">
+                    <hr class="hrtag" style="opacity: .3;">
+                    <div class="col-12 hb-m-client">
+                        <div class="hb-user-info mt-">
+                            <p class="fw-bold hb-user-info-client" style="font-weight: 600;font-size: 18px;"><span>Client :</span></p>
+                            <p class="hb-p-10" style="color: #000;">
+                                <span class="fw-bold hb-info-text" style="font-weight: 600;">Nom :</span>
+                                <span class="hb-info-value">
+                                    {{ order.user.firstName }} {{ order.user.nom }}
+                                </span>
+                            </p>
+                            <p class="hb-p-10" style="color: #000;">
+                                <span class="fw-bold hb-info-text" style="font-weight: 600;">Telephone :</span>
+                                <span class="hb-info-value">{{ order.user.telephone }}</span>
+                            </p>
+                            {% if order.deliveryAddress.email %}
+                            <p class="hb-p-10" style="color: #000;">
+                                <span class="fw-bold hb-info-text" style="font-weight: 600;">Email :</span>
+                                <span class="hb-info-value">{{ order.deliveryAddress.email }}</span>
+                            </p>
+                            {% endif %}
+                            <p class="hb-p-10" style="color: #000;">
+                                <span class="fw-bold hb-info-text" style="font-weight: 600;">Adreeses de billing :</span>
+                                <span class="hb-info-value">
+                                    {{ order.billingAddress.rueInfo }}, {{ order.billingAddress.ville }}, {{ order.billingAddress.region }} | {{ order.billingAddress.codepostal }}
+                                </span>
+                            </p>
+                            <p class="hb-p-10" style="color: #000;">
+                                <span class="fw-bold hb-info-text" style="font-weight: 600;">Adreeses de delivery :</span>
+                                <span class="hb-info-value">
+                                    {{ order.deliveryAddress.rueInfo }}, {{ order.deliveryAddress.ville }}, {{ order.deliveryAddress.region }} | {{ order.deliveryAddress.codepostal }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Order Items Table -->
+                <div class="row">
+                    <hr class="hrtag" style="opacity: .3;">
+                    <div class="col-12 hb-m-client hb-table-responsive">
+                        <div class="hb-user-info mt-">
+                            <table class="table align-middle gs-0 gy-4" border="1" bordercolor="#0000007d" style="border-collapse: collapse;">
+                                <thead>
+                                    <tr class="fw-bold text-muted bg-light" style="background-color: #29aecc1c;">
+                                        <th class="ps-4 min-w-125px rounded-star tb-radius hb-t-dark" style="padding: 10px;">Nom Produit / Pack</th>
+                                        <th class="min-w-200px hb-t-center hb-t-dark" style="padding: 10px;">Quantité</th>
+                                        <th class="ps-4 min-w-125px hb-t-center hb-t-dark" style="padding: 10px;">Prix Unitaire</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in order.orderItems %}
+                                    <tr>
+                                        <td class="hb-p-0" style="padding: 5px 11px;">
+                                            <span class="text-dark d-block ml-13 fs-6" style="font-size: 15px;">
+                                                {{ item.product ? item.product.title : item.pack.title }}
+                                            </span>
+                                        </td>
+                                        <td class="hb-t-center hb-p-0" style="padding: 5px 11px;">
+                                            <span class="fw-bold text-dark d-block fs-5" style="font-size: 15px;">
+                                                {{ item.quantity }}
+                                            </span>
+                                        </td>
+                                        <td class="hb-t-center hb-p-0" style="padding: 5px 11px;">
+                                            <span class="fw-bold text-dark d-block fs-6" style="font-size: 15px;">
+                                                {{ priceFormatter.formatPrice(item.price ) }} DH
+                                            </span>
+                                        </td>
+                                    </tr>
+
+                                    {% endfor %}
+                                    <tr>
+                                        <td style="padding: 5px 11px;font-size: 17px;font-weight: 600;">Total</td>
+                                        <td colspan="2" style="padding: 5px 11px;font-size: 17px;font-weight: 600;text-align: center;">{{ priceFormatter.formatPrice(order.totalPrice) }} DH</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <!-- Total and Order Note -->
+                <div class="hr-container">
+                    <hr class="hrtag" style="opacity: .3;">
+               
+                    {% if order.comment %}
+                    <div class="row hb-mt-6">
+                        <div class="col-12 d-flex hb-justify-content-start">
+                            <p class="fw-bold hb-user-info-client"><span style="font-size: 18px;font-weight: 600;">Rebrand :</span></p>
+                        </div>
+                        <div class="col-12 d-flex hb-justify-content-start">
+                            <p class="hb-line">
+                                <span class="fw-bold hb-pricetext hb-order-note" style="font-size: 16px;">{{ order.comment }}</span>
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="" style="padding: 37px;">
+        <div class="container" style="margin: 0 0 20px 0;background-color: #272b3a;padding: 15px 18px;border-radius: 5px;color: #fff;font-size: 16px;">
+            <div class="row">
+                <p class="hb-infotext hb-data d-flex hb-justify-content-center hb-mb-10" style="text-align: center;">
+                    <span class="hb-data-text fw-bold" style="font-weight: 600;">I.C.E N° :</span>
+                    <span class="hb-data-value fw-bold">00112233445566</span>
+                    <span class="separate fw-bold"> - </span>
+                    <span class="hb-data-text fw-bold" style="font-weight: 600;">RC N° :</span>
+                    <span class="hb-data-value fw-bold">098765</span>
+                    <span class="separate fw-bold"> - </span>
+                    <span class="hb-data-text fw-bold" style="font-weight: 600;">Tel :</span>
+                    <span class="hb-data-value fw-bold">0600000000</span>
+                </p>
+            </div>
+            <div class="row">
+                <p class="hb-infotext hb-data d-flex hb-justify-content-center" style="text-align: center;">
+                    <span class="hb-data-text fw-bold" style="font-weight: 600;">Email :</span>
+                    <span class="hb-data-value fw-bold">contact@argori.com</span>
+                    <span class="separate fw-bold"> - </span>
+                    <span class="hb-data-text fw-bold" style="font-weight: 600;">Address :</span>
+                    <span class="hb-data-value fw-bold">Casablanca, bd abdelmoumen, abdelmoumen center angle</span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
